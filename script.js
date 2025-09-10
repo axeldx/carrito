@@ -25,6 +25,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     // TODO: Agregar event listeners para los botones
     // PISTA: checkoutBtn necesita un evento 'click' que llame a una función para procesar el pago
     // PISTA: clearCartBtn necesita un evento 'click' que llame a mostrarModalVaciarCarrito()
+    clearCartBtn.addEventListener('click', mostrarModalVaciarCarrito);
+
     // PISTA: loginBtn necesita un evento 'click' que llame a mostrarModalLogin()
     // NOTA: Las funciones de modales ya están implementadas al final del archivo
 });
@@ -76,18 +78,29 @@ function mostrarProductos() {
 // TODO: Función para agregar un producto al carrito
 function agregarAlCarrito(productoId) {
     // PISTA: Necesitas buscar el producto en el array 'productos' usando el productoId
+    const producto = productos.find(p => p.id === productoId);
     // PISTA: Verifica si el producto ya existe en el carrito
+    const itemExiste = carrito.find(item => item.id === productoId);
     // PISTA: Si existe, incrementa la cantidad; si no existe, agrégalo con cantidad 1
+    if (itemExiste) {
+        itemExiste.cantidad++;
+    } else {
+        carrito.push({ ...producto, cantidad: 1 });
+    }
     // PISTA: No olvides llamar actualizarCarrito() al final
+    actualizarCarrito();
     // PISTA: Puedes usar mostrarMensaje() para notificar al usuario
+    mostrarMensaje(`Agregado al carrito: ${producto.nombre}`);
 }
 
 // Función para actualizar la visualización del carrito
 function actualizarCarrito() {
     // TODO: Actualizar contador del carrito en el header
     // PISTA: Calcula el total de items sumando todas las cantidades
+    const totalItems = carrito.reduce((acc, item) => acc + item.cantidad, 0);
     // PISTA: Actualiza el textContent del elemento cartCount
-    
+    cartCount.textContent = totalItems;
+
     // TODO: Actualizar el total del precio
     actualizarTotal();
     
@@ -100,9 +113,14 @@ function actualizarCarrito() {
     
     if (carrito.length === 0) {
         // TODO: Implementar lógica para carrito vacío
+        cartContainer.style.display = 'none';
+        emptyCart.style.display = 'block';
         return;
     }
-    
+
+    cartContainer.style.display = 'block';
+    emptyCart.style.display = 'none';
+
     // TODO: Mostrar items del carrito
     // PISTA: Recorre el array carrito con forEach
     // PISTA: Para cada item, crea un div con clase 'cart-item'
@@ -138,9 +156,18 @@ function actualizarCarrito() {
 // TODO: Función para cambiar la cantidad de un producto
 function cambiarCantidad(productoId, cambio) {
     // PISTA: Busca el item en el carrito usando find()
+    const item = carrito.find(item => item.id === productoId);
     // PISTA: Suma el cambio a la cantidad actual
     // PISTA: Si la cantidad queda <= 0, elimina el producto del carrito
     // PISTA: Llama a actualizarCarrito() para refrescar la vista
+    if(item) {
+        item.cantidad += cambio;
+        if(item.cantidad <= 0) {
+            eliminarDelCarrito(item.id);
+        }else{
+            actualizarCarrito();
+        }
+    }
 }
 
 // TODO: Función para actualizar cantidad directamente desde el input
@@ -152,9 +179,15 @@ function actualizarCantidad(productoId, nuevaCantidad) {
 
 // TODO: Función para eliminar un producto del carrito
 function eliminarDelCarrito(productoId) {
+    const producto = carrito.find(item => item.id === productoId);
     // PISTA: Usa filter() para crear un nuevo array sin el producto a eliminar
+    carrito = carrito.filter(item => item.id !== productoId);
     // PISTA: Actualiza el array carrito con el resultado del filter
     // PISTA: Llama a actualizarCarrito()
+    actualizarCarrito();
+    if(producto) {
+        mostrarMensaje(`Eliminado del carrito: ${producto.nombre}`);
+    }
 }
 
 // Función para actualizar el total del carrito
@@ -162,7 +195,7 @@ function actualizarTotal() {
     // TODO: Calcular el total sumando precio * cantidad de cada item
     // PISTA: Usa reduce() para sumar todos los subtotales
     // PISTA: Actualiza el textContent de totalAmount con el resultado
-    const total = 0; // Reemplaza esto con tu cálculo
+    const total = carrito.reduce((acc, item) => acc + item.precio * item.cantidad, 0);
     totalAmount.textContent = total.toFixed(2);
 }
 
@@ -179,6 +212,11 @@ function procederPago() {
 function vaciarCarrito() {
     // PISTA: Asigna un array vacío a la variable carrito
     // PISTA: Llama a actualizarCarrito() para refrescar la vista
+    carrito = [];
+
+    actualizarCarrito();
+    actualizarTotal();
+    mostrarMensaje('Carrito vaciado');
 }
 
 /* 
